@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://jobvocabulary.com/sitemap.xml
