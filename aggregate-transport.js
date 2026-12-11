@@ -3,16 +3,14 @@
 var AggregateTransport = {
   enabled: true,
   create({enabled = false, allowStaging = false, environment = globalThis} = {}) {
-    const events = new Set(['course_started','first_answer','ten_answers']);
+    const events = new Set(['page_view','course_started','first_answer','ten_answers']);
     const origin = environment.location?.origin;
     const project = origin === 'https://jobvocabulary.com' ? 'jobvocabulary'
       : allowStaging && ['http://127.0.0.1:8775','http://localhost:8775'].includes(origin) ? 'jobvocabulary-staging' : null;
     const pending = new Set();
-    const policy = environment.MeasurementPolicy;
-    policy?.subscribe(environment, () => { if (!policy.allows(environment)) for (const controller of pending) controller.abort(); });
     return event => {
       const nav=environment.navigator;
-      if (!enabled || environment.TrafficMetrics?.enabled !== true || !project || !events.has(event) || !environment.MeasurementPolicy?.allows(environment) || nav?.globalPrivacyControl === true
+      if (!enabled || !project || !events.has(event) || !environment.MeasurementPolicy || environment.MeasurementPolicy.blocked(environment) || nav?.globalPrivacyControl === true
         || ['1','yes'].includes(nav?.doNotTrack) || ['1','yes'].includes(environment.doNotTrack)) return;
       let timeout, controller;
       try {
