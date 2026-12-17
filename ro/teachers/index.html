@@ -30,12 +30,12 @@
   <meta name="twitter:image" content="https://jobvocabulary.com/images/site/study-corner.jpg">
   <meta name="twitter:image:alt" content="Colț de studiu cu cărți, caiet și cafea">
   <link rel="icon" href="/favicon.svg?v=1608740f4c57" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=730f7480c731">
+  <link rel="stylesheet" href="/style.css?v=e6181b704a0d">
   <script src="/packs/index.js?v=63d0dba64dd5" defer></script>
   <script src="/lesson-copy.js?v=addbb04077dc" defer></script>
-  <script src="/lesson-plan.js?v=849dda368f65" defer></script>
+  <script src="/lesson-plan.js?v=c245a9ad6bc1" defer></script>
   <script src="/vendor/qrcode-2.0.4.js?v=79ec86f82856" defer></script>
-  <script src="/teacher.js?v=bea36c4af858" defer></script>
+  <script src="/teacher.js?v=43f2194ff3ca" defer></script>
 <!-- STATISTICS -->
 <script src="/measurement-policy.js?v=0cd95e4a01e6" defer></script>
 <script src="/aggregate-transport.js?v=19c2118e1641" defer></script>
@@ -52,15 +52,16 @@
       <form id="teacherForm" data-copied="Link copiat." data-manual="Selectează și copiază linkul." data-all="Toate temele" data-topics="Teme">
         <label>Limba de învățat<select id="teacherTarget"><option value="da" lang="da">Dansk</option><option value="en" lang="en">English</option><option value="ru" lang="ru">Русский</option><option value="uk" lang="uk">Українська</option><option value="pl" lang="pl">Polski</option><option value="ro" lang="ro">Română</option><option value="lt" lang="lt">Lietuvių</option><option value="bg" lang="bg">Български</option></select></label>
         <label>Curs<select id="teacherCourse"><optgroup label="Hoteluri, curățenie și administrarea clădirilor"><option value="hotel" selected>Hotel și curățenia camerelor</option><option value="cleaning">Curățenie</option><option value="laundry">Spălătorie și servicii textile</option><option value="propertyservice">Întreținerea clădirilor și îngrijitor</option></optgroup><optgroup label="Bucătărie și producție alimentară"><option value="restaurant">Restaurant și bucătărie</option><option value="bakery">Brutărie și cofetărie</option><option value="foodindustry">Industria alimentară și abatoare</option><option value="fish">Pește și industria peștelui</option></optgroup><optgroup label="Transport, depozit și logistică"><option value="warehouse">Depozit și producție</option><option value="transport">Șofer și curier</option><option value="trucking">Camion și transport internațional</option><option value="bus">Șofer de autobuz</option><option value="airport">Aeroport și handling la sol</option><option value="harbour">Port, navă, offshore și turbine eoliene</option><option value="removals">Mutarea</option></optgroup><optgroup label="Construcții și atelier auto"><option value="construction">Construcții și meserii</option><option value="trades">Meserii din construcții în detaliu</option><option value="automotive">Atelier auto și mecanică</option></optgroup><optgroup label="Agricultură și spații verzi"><option value="agriculture">Agricultură și producție alimentară</option><option value="gardening">Grădinărit și întreținerea spațiilor verzi</option></optgroup><optgroup label="Îngrijire, sănătate și lucrul cu copiii"><option value="care">Îngrijirea persoanelor vârstnice</option><option value="hospital">Spital și servicii</option><option value="medicaldanish">Daneza medicală pentru personalul medical</option><option value="childcare">Asistent în creșă și grădiniță</option></optgroup><optgroup label="Birou și IT"><option value="office">Birou și relații cu clienții</option><option value="itsupport">Asistență IT și helpdesk</option></optgroup><optgroup label="Magazine și saloane"><option value="retail">Magazin și supermarket</option><option value="salon">Coafură și salon</option></optgroup><optgroup label="Pază și securitate"><option value="security">Pază și securitate</option></optgroup><optgroup label="Căutarea unui loc de muncă și viața profesională"><option value="jobsearch">Căutarea unui loc de muncă</option><option value="worklife">Viața profesională și drepturi</option></optgroup><optgroup label="Viața de zi cu zi, bani și autorități"><option value="essentials">Noțiuni de bază pentru viața de zi cu zi</option><option value="shopping">Cumpărături și drepturile consumatorului</option><option value="money">Bani, bancă și fraude</option><option value="authorities">Locuință și autorități</option><option value="school">Școala de limbi și studii</option></optgroup><optgroup label="Deplasare și permis de conducere"><option value="getaround">Transportul de zi cu zi</option><option value="driving">Examenul auto</option><option value="carowner">Proprietar de mașină</option></optgroup><optgroup label="Sănătate, familie și ajutor"><option value="health">Sănătatea și medicul</option><option value="children">Copii, școală și grădiniță</option><option value="pregnancy">Sarcina, nașterea și bebelușii</option><option value="pets">Animale de companie</option><option value="wellbeing">Starea de bine psihică și singurătatea</option><option value="emergency">Urgențe și poliția</option></optgroup><optgroup label="Timp liber, comunitate și cultură"><option value="community">Vecini, cluburi și timp liber</option><option value="traditions">Tradiții și sărbători daneze</option></optgroup></select></label>
-        <div><label id="teacherTopicTitle">Teme</label>
+        <label class="teacher-starter"><input id="teacherStarter" type="checkbox"><span>Începe cu 20 de cuvinte și expresii</span></label>
+        <div data-custom-lesson><label id="teacherTopicTitle">Teme</label>
           <details id="teacherTopicMenu" class="topic-picker"><summary id="topicChoice" aria-describedby="teacherTopicTitle">Toate temele</summary>
             <div class="topic-panel"><div class="topic-tools"><button type="button" class="secondary" id="teacherAll">Selectează tot</button>
             <button type="button" class="secondary" id="teacherNone">Deselectează tot</button></div>
             <fieldset class="topic-checks" aria-labelledby="teacherTopicTitle" id="teacherTopics"></fieldset>
             <button class="primary" type="button" id="teacherDone">Gata</button></div></details>
           <p role="status" id="teacherHint" hidden>Alege cel puțin o temă.</p></div>
-        <label>Nivel de pornire<select id="teacherLevel"><option value="0">Automat</option><option value="1">Esențial</option><option value="2">Intermediar</option><option value="3">Toate cuvintele și expresiile</option></select></label>
-        <label>Exerciții pe rundă<select id="teacherRound"><option value="0">Fără limită</option><option>10</option><option>20</option><option>50</option></select></label>
+        <label data-custom-lesson>Nivel de pornire<select id="teacherLevel"><option value="0">Automat</option><option value="1">Esențial</option><option value="2">Intermediar</option><option value="3">Toate cuvintele și expresiile</option></select></label>
+        <label data-custom-lesson>Exerciții pe rundă<select id="teacherRound"><option value="0">Fără limită</option><option>10</option><option>20</option><option>50</option></select></label>
         <details class="lesson-examples"><summary>Încearcă un exercițiu pregătit</summary><button type="button" data-preset="hotel" data-topic="guests">Vorbind cu oaspeții</button><button type="button" data-preset="cleaning" data-topic="ask">Întrebări pentru client</button><button type="button" data-preset="worklife" data-topic="hours">Timp de lucru</button></details>
         <small>Linkul conține doar setările exercițiului. Răspunsurile rămân pe dispozitivul cursantului.</small>
       </form>
@@ -76,7 +77,7 @@
       </section>
     </div>
     <nav class="guide-languages"><a href="/da/undervisere/" lang="da" hreflang="da">Dansk</a> <a href="/en/teachers/" lang="en" hreflang="en">English</a> <a href="/ru/teachers/" lang="ru" hreflang="ru">Русский</a> <a href="/uk/teachers/" lang="uk" hreflang="uk">Українська</a> <a href="/pl/teachers/" lang="pl" hreflang="pl">Polski</a> <a href="/ro/teachers/" lang="ro" hreflang="ro" aria-current="page">Română</a> <a href="/lt/teachers/" lang="lt" hreflang="lt">Lietuvių</a> <a href="/bg/teachers/" lang="bg" hreflang="bg">Български</a></nav>
-    <footer class="catalogue-footer"><a href="/ro/privacy/">Confidențialitate și contact</a> · <a href="/vendor/QRCODE-LICENSE.txt">QR Code Generator · MIT</a></footer>
+    <footer class="catalogue-footer"><a href="/ro/privacy/">Confidențialitate și contact</a> · <a href="/dictionary/attribution.html">Licențe</a></footer>
   </main>
 </body>
 </html>

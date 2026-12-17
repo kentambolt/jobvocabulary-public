@@ -21,11 +21,16 @@ var LessonPlan = {
     const keys = [...requested].filter(key=>pack.categories.some(cat=>cat.key===key));
     return keys.length ? keys : null;
   },
-  link(pack, target, cats, level, size) {
-    if (!pack || !Object.hasOwn(pack.name,target) || (cats && !cats.length)) return '';
+  link(pack, target, cats, level, size, starter = false) {
+    if (!pack || !Object.hasOwn(pack.name,target)) return '';
+    const params = new URLSearchParams({start:pack.id, target, lesson:'1'});
+    if (starter) {
+      params.set('path',pack.id+'-first-steps');
+      return 'https://jobvocabulary.com/#' + params;
+    }
+    if (cats && !cats.length) return '';
     const topics = this.topics(pack, cats?.join(','));
     if (cats && topics?.length !== new Set(cats).size) return '';
-    const params = new URLSearchParams({start:pack.id, target, lesson:'1'});
     if (topics && topics.length < pack.categories.length) params.set('topics',topics.join(','));
     if ([1,2,3].includes(level)) params.set('level',this.available(pack,params.has('topics') ? topics : null,level));
     params.set('round', String(this.size(size)));

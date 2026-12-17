@@ -30,12 +30,12 @@
   <meta name="twitter:image" content="https://jobvocabulary.com/images/site/study-corner.jpg">
   <meta name="twitter:image:alt" content="Kącik do nauki z książkami, notesem i kawą">
   <link rel="icon" href="/favicon.svg?v=1608740f4c57" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=730f7480c731">
+  <link rel="stylesheet" href="/style.css?v=e6181b704a0d">
   <script src="/packs/index.js?v=63d0dba64dd5" defer></script>
   <script src="/lesson-copy.js?v=addbb04077dc" defer></script>
-  <script src="/lesson-plan.js?v=849dda368f65" defer></script>
+  <script src="/lesson-plan.js?v=c245a9ad6bc1" defer></script>
   <script src="/vendor/qrcode-2.0.4.js?v=79ec86f82856" defer></script>
-  <script src="/teacher.js?v=bea36c4af858" defer></script>
+  <script src="/teacher.js?v=43f2194ff3ca" defer></script>
 <!-- STATISTICS -->
 <script src="/measurement-policy.js?v=0cd95e4a01e6" defer></script>
 <script src="/aggregate-transport.js?v=19c2118e1641" defer></script>
@@ -52,15 +52,16 @@
       <form id="teacherForm" data-copied="Link skopiowany." data-manual="Zaznacz i skopiuj link." data-all="Wszystkie tematy" data-topics="Tematy">
         <label>Język nauki<select id="teacherTarget"><option value="da" lang="da">Dansk</option><option value="en" lang="en">English</option><option value="ru" lang="ru">Русский</option><option value="uk" lang="uk">Українська</option><option value="pl" lang="pl">Polski</option><option value="ro" lang="ro">Română</option><option value="lt" lang="lt">Lietuvių</option><option value="bg" lang="bg">Български</option></select></label>
         <label>Kurs<select id="teacherCourse"><optgroup label="Hotele, sprzątanie i obsługa nieruchomości"><option value="hotel" selected>Hotel i sprzątanie pokoi</option><option value="cleaning">Sprzątanie</option><option value="laundry">Pralnia i serwis tekstyliów</option><option value="propertyservice">Obsługa nieruchomości i konserwator</option></optgroup><optgroup label="Kuchnia i produkcja żywności"><option value="restaurant">Restauracja i kuchnia</option><option value="bakery">Piekarnia i cukiernia</option><option value="foodindustry">Przemysł spożywczy i zakład mięsny</option><option value="fish">Ryby i przemysł rybny</option></optgroup><optgroup label="Transport, magazyn i logistyka"><option value="warehouse">Magazyn i produkcja</option><option value="transport">Kierowca i kurier</option><option value="trucking">Ciężarówka i transport międzynarodowy</option><option value="bus">Kierowca autobusu</option><option value="airport">Lotnisko i obsługa naziemna</option><option value="harbour">Port, statek, offshore i turbiny wiatrowe</option><option value="removals">Przeprowadzka</option></optgroup><optgroup label="Budownictwo i warsztat samochodowy"><option value="construction">Budownictwo i rzemiosło</option><option value="trades">Zawody budowlane w szczegółach</option><option value="automotive">Warsztat samochodowy i mechanika</option></optgroup><optgroup label="Rolnictwo i tereny zielone"><option value="agriculture">Rolnictwo i produkcja żywności</option><option value="gardening">Ogrodnictwo i pielęgnacja zieleni</option></optgroup><optgroup label="Opieka, zdrowie i praca z dziećmi"><option value="care">Opieka nad osobami starszymi</option><option value="hospital">Szpital i obsługa</option><option value="medicaldanish">Medyczny duński dla personelu medycznego</option><option value="childcare">Pomoc w żłobku i przedszkolu</option></optgroup><optgroup label="Biuro i IT"><option value="office">Biuro i obsługa klienta</option><option value="itsupport">Wsparcie IT i helpdesk</option></optgroup><optgroup label="Sklepy i salony"><option value="retail">Sklep i supermarket</option><option value="salon">Fryzjerstwo i salon</option></optgroup><optgroup label="Ochrona i bezpieczeństwo"><option value="security">Ochrona i bezpieczeństwo</option></optgroup><optgroup label="Szukanie pracy i życie zawodowe"><option value="jobsearch">Szukanie pracy</option><option value="worklife">Praca i prawa pracownika</option></optgroup><optgroup label="Codzienność, pieniądze i urzędy"><option value="essentials">Podstawy na co dzień</option><option value="shopping">Zakupy i prawa konsumenta</option><option value="money">Pieniądze, bank i oszustwa</option><option value="authorities">Mieszkanie i urzędy</option><option value="school">Szkoła językowa i kształcenie</option></optgroup><optgroup label="Transport i prawo jazdy"><option value="getaround">Komunikacja na co dzień</option><option value="driving">Prawo jazdy</option><option value="carowner">Własny samochód</option></optgroup><optgroup label="Zdrowie, rodzina i pomoc"><option value="health">Zdrowie i lekarz</option><option value="children">Dzieci, szkoła i przedszkole</option><option value="pregnancy">Ciąża, poród i niemowlęta</option><option value="pets">Zwierzęta domowe</option><option value="wellbeing">Dobrostan psychiczny i samotność</option><option value="emergency">Sytuacje nagłe i policja</option></optgroup><optgroup label="Czas wolny, wspólnota i kultura"><option value="community">Sąsiedzi, kluby i czas wolny</option><option value="traditions">Duńskie tradycje i święta</option></optgroup></select></label>
-        <div><label id="teacherTopicTitle">Tematy</label>
+        <label class="teacher-starter"><input id="teacherStarter" type="checkbox"><span>Zacznij od 20 słów i zwrotów</span></label>
+        <div data-custom-lesson><label id="teacherTopicTitle">Tematy</label>
           <details id="teacherTopicMenu" class="topic-picker"><summary id="topicChoice" aria-describedby="teacherTopicTitle">Wszystkie tematy</summary>
             <div class="topic-panel"><div class="topic-tools"><button type="button" class="secondary" id="teacherAll">Wybierz wszystkie</button>
             <button type="button" class="secondary" id="teacherNone">Odznacz wszystkie</button></div>
             <fieldset class="topic-checks" aria-labelledby="teacherTopicTitle" id="teacherTopics"></fieldset>
             <button class="primary" type="button" id="teacherDone">Gotowe</button></div></details>
           <p role="status" id="teacherHint" hidden>Wybierz przynajmniej jeden temat.</p></div>
-        <label>Poziom początkowy<select id="teacherLevel"><option value="0">Automatycznie</option><option value="1">Podstawy</option><option value="2">Średni</option><option value="3">Wszystkie słowa i zwroty</option></select></label>
-        <label>Zadania w rundzie<select id="teacherRound"><option value="0">Bez limitu</option><option>10</option><option>20</option><option>50</option></select></label>
+        <label data-custom-lesson>Poziom początkowy<select id="teacherLevel"><option value="0">Automatycznie</option><option value="1">Podstawy</option><option value="2">Średni</option><option value="3">Wszystkie słowa i zwroty</option></select></label>
+        <label data-custom-lesson>Zadania w rundzie<select id="teacherRound"><option value="0">Bez limitu</option><option>10</option><option>20</option><option>50</option></select></label>
         <details class="lesson-examples"><summary>Wypróbuj gotowe ćwiczenie</summary><button type="button" data-preset="hotel" data-topic="guests">Rozmowa z gośćmi</button><button type="button" data-preset="cleaning" data-topic="ask">Pytania do klienta</button><button type="button" data-preset="worklife" data-topic="hours">Czas pracy</button></details>
         <small>Link zawiera tylko ustawienia ćwiczenia. Odpowiedzi pozostają na urządzeniu ucznia.</small>
       </form>
@@ -76,7 +77,7 @@
       </section>
     </div>
     <nav class="guide-languages"><a href="/da/undervisere/" lang="da" hreflang="da">Dansk</a> <a href="/en/teachers/" lang="en" hreflang="en">English</a> <a href="/ru/teachers/" lang="ru" hreflang="ru">Русский</a> <a href="/uk/teachers/" lang="uk" hreflang="uk">Українська</a> <a href="/pl/teachers/" lang="pl" hreflang="pl" aria-current="page">Polski</a> <a href="/ro/teachers/" lang="ro" hreflang="ro">Română</a> <a href="/lt/teachers/" lang="lt" hreflang="lt">Lietuvių</a> <a href="/bg/teachers/" lang="bg" hreflang="bg">Български</a></nav>
-    <footer class="catalogue-footer"><a href="/pl/privacy/">Prywatność i kontakt</a> · <a href="/vendor/QRCODE-LICENSE.txt">QR Code Generator · MIT</a></footer>
+    <footer class="catalogue-footer"><a href="/pl/privacy/">Prywatność i kontakt</a> · <a href="/dictionary/attribution.html">Licencje</a></footer>
   </main>
 </body>
 </html>

@@ -146,21 +146,26 @@ function enhanceCoursePicker(browsing=false) {
       row.append(configure);
     }
     const pack=packOf({pack:option.value.replace(/-first-steps$/,'')});
-    controls.push({group,row,text:plain([option.textContent,last.label,pack?.name.da,pack?.name.en,pack?.aliases,pack?.desc[uiLang()],...(pack?.categories.map(c=>c.name[uiLang()]) || [])].join(' '))});
+    controls.push({group,row,hasStarter:Object.hasOwn(StarterPaths.paths,option.value),text:plain([option.textContent,last.label,pack?.name.da,pack?.name.en,pack?.aliases,pack?.desc[uiLang()],...(pack?.categories.map(c=>c.name[uiLang()]) || [])].join(' '))});
     group.append(row);
   }
   const empty=document.createElement('p');empty.hidden=true;empty.setAttribute('role','status');
   empty.textContent=COURSE_CATALOG.labels[uiLang()].empty;
-  input.oninput=()=>{
+  function filterCourses(keepOpen=false){
     const tokens=plain(input.value.trim()).split(/\s+/).filter(Boolean);
     const groups=new Set();
     for(const item of controls){
-      item.row.hidden=!tokens.every(q=>['it','cv'].includes(q)?item.text.split(/\s+/).includes(q):item.text.includes(q));
+      item.row.hidden=(select.dataset.scope==='short' && !item.hasStarter)
+        || !tokens.every(q=>['it','cv'].includes(q)?item.text.split(/\s+/).includes(q):item.text.includes(q));
       if(!item.row.hidden)groups.add(item.group);
     }
-    for(const g of results.children){g.hidden=!groups.has(g);g.open=!g.hidden && (tokens.length>0 || (browsing && g===results.firstElementChild));}
+    for(const g of results.children){
+      g.hidden=!groups.has(g);
+      if (!keepOpen || tokens.length) g.open=!g.hidden && (tokens.length>0 || (browsing && g===results.firstElementChild));
+    }
     empty.hidden=groups.size!==0;
-  };
+  }
+  input.oninput=()=>filterCourses();
   if(!browsing) {
     details.onkeydown=e=>{if(e.key==='Escape'){details.open=false;summary.focus();e.preventDefault();}};
     details.append(summary);
@@ -168,6 +173,16 @@ function enhanceCoursePicker(browsing=false) {
   details.append(input,results,empty);
   select.parentElement.after(details);
   select.parentElement.hidden=true;
+  const length=select.closest('.course-picker').querySelector('.course-length');
+  if (length && browsing) {
+    details.before(length);
+    const buttons=length.querySelectorAll('button');
+    for(const button of buttons)button.onclick=()=>{
+      select.dataset.scope=button.dataset.length;
+      buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+      filterCourses(true);
+    };
+  }
   const label=document.querySelector('label[for="courseSelect"]');
   if(label){label.removeAttribute('for');summary.setAttribute('aria-label',label.textContent+' '+summary.textContent);}
 }

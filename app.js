@@ -631,7 +631,7 @@ function applyCourseLink(fromPublicPage = false) {
   const base = Object.hasOwn(LANGS,requestedBase) ? requestedBase : null;
   if (![TOP, PICS].includes(pack) && !PACK_LIST.some((p) => p.id === pack)) return;
   const course = packOf({pack});
-  const topics = LessonPlan.topics(course,parameters.get('topics'));
+  const topics = starterPath ? null : LessonPlan.topics(course,parameters.get('topics'));
   const shared = !!course && parameters.get('lesson') === '1';
   const level = Number(parameters.get('level'));
   pendingLesson = { pack, topics, shared, starterPath,
@@ -672,7 +672,11 @@ function applyPendingLesson(settings) {
     settings.diff = link.level || 1;
     settings.roundSize = link.roundSize;
   }
-  settings.diff = LessonPlan.available(packOf(settings), settings.cats, settings.diff);
+  if (link.starterPath) {
+    settings.starterPath = link.starterPath;
+    settings.diff = 1;
+    settings.cats = null;
+  } else settings.diff = LessonPlan.available(packOf(settings), settings.cats, settings.diff);
 }
 applyCourseLink(applyInterfaceLink());
 window.addEventListener('hashchange', () => {
@@ -1375,23 +1379,21 @@ function renderSetup() {
     const nPicWords = buildPool({ ...d, base: d.target, pack: TOP, diff: 3 }).length;
     if (d.pack === PICS && nPicWords < 8) d.pack = TOP;
     const pics = isPics(d);
-    const focused = pendingLesson && (pendingLesson.shared || pendingLesson.topics) && isPack(d);
+    const starter = StarterPaths.get(d);
+    const focused = pendingLesson && (pendingLesson.shared || pendingLesson.topics || starter) && isPack(d);
     if (focused) {
       const course = packOf(d);
       const names = course.categories.filter(x=>d.cats?.includes(x.key)).map(x=>x.name[ul]);
       html += `<section class="lesson-focus"><small>${esc(names.length?course.name[ul]:lessonText('selection'))}</small>
-        <h2>${esc(names.join(' · ') || course.name[ul])}</h2><p>${esc(lessonText('scope',{n:countPool(d),m:countPool({...d,diff:3})}))}</p>
-        <button id="changeLesson" class="text-button">${esc(lessonText('change'))}</button></section>`;
+        <h2>${esc(names.join(' · ') || course.name[ul])}</h2><p>${esc(starter?StarterPaths.copy[ul][1]:lessonText('scope',{n:countPool(d),m:countPool({...d,diff:3})}))}</p>
+        <button id="changeLesson" class="text-button">${esc(starter?StarterPaths.labels[ul][1]:lessonText('change'))}</button></section>`;
     }
     if (!native && !focused) {
       const selectedPack = PACK_LIST.find((p) => p.id === d.pack);
       const selectedName = isList(d) ? libraryTitle(d.pack.slice(5)) : selectedPack ? selectedPack.name[ul] : d.pack === PICS ? t('picsB') : t('topB');
       html += `<div class="step course-picker"><h2${browsing?' class="sr-only"':''}><label for="courseSelect">${esc(t('whatQ'))}</label></h2><div class="course-select-wrap"><select id="courseSelect">`;
       if (isList(d)) html += `<option value="${esc(d.pack)}" selected>${esc(selectedName)}</option>`;
-      const courseOption = (id, name) => `<option value="${id}"${(d.starterPath || d.pack) === id ? ' selected' : ''}>${esc(name)}</option>`;
-      html += `<optgroup label="${esc(StarterPaths.copy[ul][0])}">`;
-      for (const id of Object.keys(StarterPaths.paths)) html += courseOption(id+'-first-steps', packOf({pack:id}).name[ul] + ' · 20');
-      html += '</optgroup>';
+      const courseOption = (id, name) => `<option value="${id}"${d.pack === id ? ' selected' : ''}>${esc(name)}</option>`;
       for (const group of COURSE_CATALOG.groups) {
         for (const section of COURSE_CATALOG.sections(group)) {
           html += `<optgroup label="${esc(section.name[ul])}">`;
@@ -1407,7 +1409,12 @@ function renderSetup() {
           html += '</optgroup>';
         }
       }
-      html += '</select></div></div>';
+      html += '</select></div>';
+      if (browsing || isPack(d)) html += `<div class="course-length" role="group" aria-label="${esc(lessonText('course'))}">
+        <button type="button" data-length="short" aria-pressed="${!!starter}">${esc(StarterPaths.labels[ul][0])}</button>
+        <button type="button" data-length="full" aria-pressed="${!starter}">${esc(StarterPaths.labels[ul][1])}</button>
+      </div>`;
+      html += '</div>';
     }
     if (browsing) html += '<div hidden>';
     const pack = isPack(d) ? packOf(d) : null;
@@ -1425,14 +1432,16 @@ function renderSetup() {
     }
 
     const optionTitles = { da: 'Sværhedsgrad og opgaver', en: 'Difficulty and tasks', ru: 'Сложность и задания', uk: 'Складність і завдання', ...Object.fromEntries(Object.entries(EXTRA_LOCALES).map(([lang,locale])=>[lang,locale.setupOptions])) };
-    html += `<details class="setup-options" id="setupOptions"><summary><b>${esc(optionTitles[ul])}</b><small>${esc(t(pack ? 'packDiff' : 'diff')[d.diff])} · ${esc(PracticeOptions.modes(d).map(mode => dirName(mode, pics)).join(', '))}</small></summary><section class="step" id="practiceOptions">${practiceChoicesHTML(d, 'setup-')}</section>`;
-
-    html += `<div class="step"><h2>${esc(t('diffQ'))}</h2><div class="choices">`;
-    for (const lvl of [1, 2, 3]) {
-      const n = countPool({ ...d, diff: lvl });
-      html += choice(`data-diff="${lvl}"`, d.diff === lvl, esc((pack ? t('packDiff') : t('diff'))[lvl]), pack ? String(n) : t('nWords', { n }));
+    const levelLabel = starter ? '' : esc(t(pack ? 'packDiff' : 'diff')[d.diff])+' · ';
+    html += `<details class="setup-options" id="setupOptions"><summary><b>${esc(starter?t('modeQ'):optionTitles[ul])}</b><small>${levelLabel}${esc(PracticeOptions.modes(d).map(mode => dirName(mode, pics)).join(', '))}</small></summary><section class="step" id="practiceOptions">${practiceChoicesHTML(d, 'setup-')}</section>`;
+    if (!starter) {
+      html += `<div class="step"><h2>${esc(t('diffQ'))}</h2><div class="choices">`;
+      for (const lvl of [1, 2, 3]) {
+        const n = countPool({ ...d, diff: lvl });
+        html += choice(`data-diff="${lvl}"`, d.diff === lvl, esc((pack ? t('packDiff') : t('diff'))[lvl]), pack ? String(n) : t('nWords', { n }));
+      }
+      html += `</div></div>`;
     }
-    html += `</div></div>`;
     html += '</details>';
 
     html += roundPicker(d,'setup-roundSize');
@@ -1449,7 +1458,12 @@ function renderSetup() {
   $('app').innerHTML = html;
 
   enhanceCoursePicker(browsing);
-  if ($('changeLesson')) $('changeLesson').onclick=()=>{pendingLesson=null;renderSetup();if ($('topicPicker')) $('topicPicker').open=true;};
+  if ($('changeLesson')) $('changeLesson').onclick=()=>{
+    if (StarterPaths.get(d)) { chooseCourseVersion(d.pack); return; }
+    pendingLesson=null;
+    renderSetup();
+    if ($('topicPicker')) $('topicPicker').open=true;
+  };
   if ($('setup-roundSize')) $('setup-roundSize').onchange=e=>{d.roundSize=LessonPlan.size(e.target.value);};
   const on = (sel, fn) => $('app').querySelectorAll(sel).forEach((b) => (b.onclick = () => {
     fn(b); render();
@@ -1469,8 +1483,7 @@ function renderSetup() {
     if (saved) Object.assign(d, saved, { modes: PracticeOptions.modes(saved), repeatLearned: saved.repeatLearned !== false });
     applyPendingLesson(d);
   });
-  if ($('courseSelect')) $('courseSelect').onchange = () => {
-    const value = $('courseSelect').value;
+  function chooseCourseVersion(value) {
     const pack = value.replace(/-first-steps$/, '');
     const starterPath = StarterPaths.get({pack,starterPath:value})?.id;
     if (!browsing && d.pack === pack && d.starterPath === starterPath) return;
@@ -1480,8 +1493,20 @@ function renderSetup() {
     delete d.browseCourses;
     pendingLesson=null;
     if (saved) Object.assign(d, saved, { modes: PracticeOptions.modes(saved), repeatLearned: saved.repeatLearned !== false });
-    render(); window.scrollTo(0, 0); $('courseSelect').focus({ preventScroll: true });
+    render(); window.scrollTo(0, 0);
+    document.querySelector('.course-disclosure > summary')?.focus({preventScroll:true});
+  }
+  const select=$('courseSelect');
+  if (select) select.onchange=()=>{
+    const value=select.value;
+    const short=(browsing ? select.dataset?.scope==='short' : !!StarterPaths.get(d) && value!==d.pack)
+      && Object.hasOwn(StarterPaths.paths,value);
+    chooseCourseVersion(short ? value+'-first-steps' : value);
   };
+  if (!browsing) $('app').querySelectorAll('[data-length]').forEach(button=>button.onclick=()=>{
+    chooseCourseVersion(d.pack+(button.dataset.length==='short'?'-first-steps':''));
+    document.querySelector('[data-length][aria-pressed="true"]')?.focus({preventScroll:true});
+  });
   on('[data-mode]', (b) => Object.assign(d, PracticeOptions.toggle(d, b.dataset.mode)));
   if ($('setup-repeatLearned')) $('setup-repeatLearned').onchange = () => { d.repeatLearned = $('setup-repeatLearned').checked; };
   on('[data-diff]', (b) => { d.diff = LessonPlan.available(packOf(d),d.cats,Number(b.dataset.diff)); });
@@ -1536,7 +1561,7 @@ function renderPlay() {
   if (round && round.answered === round.limit) {
     renderRoundEnd(c,round); return;
   }
-  if (!isList(c.s)) {
+  if (!isList(c.s) && !StarterPaths.get(c.s)) {
     const from = c.s.diff;
     let next;
     while ((next = LearningFlow.nextDifficulty(c.s.diff, c.pool, combinedCards(c.s, c.pool), (diff) => buildPool({ ...c.s, diff }), isLearned))) {
@@ -1626,7 +1651,9 @@ function metaHTML(c, x) {
   const progress=practiceProgress(c.s,c.pool);
   const score=progress.learnedWords;
   void x;
-  const course = StarterPaths.title(c.s, isList(c.s) ? libraryTitle(c.s.pack.slice(5)) : isPack(c.s) ? packOf(c.s).name[uiLang()] : t(isPics(c.s) ? 'picsB' : 'topB'), uiLang());
+  const name = isList(c.s) ? libraryTitle(c.s.pack.slice(5)) : isPack(c.s) ? packOf(c.s).name[uiLang()] : t(isPics(c.s) ? 'picsB' : 'topB');
+  const course = StarterPaths.title(c.s, name, uiLang());
+  const suffix = course===name ? '' : `<span class="course-suffix">${esc(course.slice(name.length))}</span>`;
   const difficulty = isList(c.s) ? '' : t(isPack(c.s) ? 'packDiff' : 'diff')[c.s.diff];
   const round=roundFor(c.s);
   const mastery=t('progress', { n: score, m: c.pool.length });
@@ -1635,7 +1662,7 @@ function metaHTML(c, x) {
   const hint=progress.mixed?mastery+'. '+t('progressMixedHint'):round?mastery:'';
   const percent=round ? 100*round.answered/round.limit :
     progress.mixed && c.pool.length ? 100*progress.practised/c.pool.length : progress.percent;
-  return `<div class="meta course-meta"><span class="course-name" title="${esc(course)}">${esc(course)}</span><span class="course-difficulty">${esc(difficulty)}</span><span class="course-progress"${hint?` title="${esc(hint)}"`:''}>${esc(label)}</span>
+  return `<div class="meta course-meta"><span class="course-name" title="${esc(course)}">${esc(name)}${suffix}</span><span class="course-difficulty">${esc(difficulty)}</span><span class="course-progress"${hint?` title="${esc(hint)}"`:''}>${esc(label)}</span>
     </div>
     <div class="progress" role="progressbar" aria-label="${esc(t('progressLabel'))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${+percent.toFixed(1)}" aria-valuetext="${esc(label+(hint?' '+hint:''))}"><div style="width:${percent}%"></div></div>`;
 }

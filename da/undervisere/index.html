@@ -30,12 +30,12 @@
   <meta name="twitter:image" content="https://jobvocabulary.com/images/site/study-corner.jpg">
   <meta name="twitter:image:alt" content="Studiehjørne med bøger, notesbog og kaffe">
   <link rel="icon" href="/favicon.svg?v=1608740f4c57" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=730f7480c731">
+  <link rel="stylesheet" href="/style.css?v=e6181b704a0d">
   <script src="/packs/index.js?v=63d0dba64dd5" defer></script>
   <script src="/lesson-copy.js?v=addbb04077dc" defer></script>
-  <script src="/lesson-plan.js?v=849dda368f65" defer></script>
+  <script src="/lesson-plan.js?v=c245a9ad6bc1" defer></script>
   <script src="/vendor/qrcode-2.0.4.js?v=79ec86f82856" defer></script>
-  <script src="/teacher.js?v=bea36c4af858" defer></script>
+  <script src="/teacher.js?v=43f2194ff3ca" defer></script>
 <!-- STATISTICS -->
 <script src="/measurement-policy.js?v=0cd95e4a01e6" defer></script>
 <script src="/aggregate-transport.js?v=19c2118e1641" defer></script>
@@ -52,15 +52,16 @@
       <form id="teacherForm" data-copied="Linket er kopieret." data-manual="Markér og kopiér linket." data-all="Alle emner" data-topics="Emner">
         <label>Sprog, holdet skal lære<select id="teacherTarget"><option value="da" lang="da">Dansk</option><option value="en" lang="en">English</option><option value="ru" lang="ru">Русский</option><option value="uk" lang="uk">Українська</option><option value="pl" lang="pl">Polski</option><option value="ro" lang="ro">Română</option><option value="lt" lang="lt">Lietuvių</option><option value="bg" lang="bg">Български</option></select></label>
         <label>Kursus<select id="teacherCourse"><optgroup label="Hotel, rengøring og ejendomme"><option value="hotel" selected>Hotel og housekeeping</option><option value="cleaning">Rengøring</option><option value="laundry">Vaskeri og tekstilservice</option><option value="propertyservice">Ejendomsservice og vicevært</option></optgroup><optgroup label="Mad, køkken og fødevarer"><option value="restaurant">Restaurant og køkken</option><option value="bakery">Bageri og konditori</option><option value="foodindustry">Fødevareindustri og slagteri</option><option value="fish">Fisk og fiskeindustri</option></optgroup><optgroup label="Transport, lager og logistik"><option value="warehouse">Lager og produktion</option><option value="transport">Chauffør og bud</option><option value="trucking">Lastbil og international kørsel</option><option value="bus">Buschauffør</option><option value="airport">Lufthavn og ground handling</option><option value="harbour">Havn, skib, offshore og vindmøller</option><option value="removals">Flytning</option></optgroup><optgroup label="Byggeri og autoværksted"><option value="construction">Byggeri og håndværk</option><option value="trades">Byggefag i dybden</option><option value="automotive">Autoværksted og mekaniker</option></optgroup><optgroup label="Landbrug og grønne områder"><option value="agriculture">Landbrug og fødevarer</option><option value="gardening">Gartner og grøn pleje</option></optgroup><optgroup label="Pleje, sundhed og børn"><option value="care">Ældrepleje</option><option value="hospital">Hospital og service</option><option value="medicaldanish">Medicinsk dansk for sundhedspersonale</option><option value="childcare">Daginstitution (medhjælper)</option></optgroup><optgroup label="Kontor og IT"><option value="office">Kontor og kundeservice</option><option value="itsupport">IT-support og helpdesk</option></optgroup><optgroup label="Butik og salon"><option value="retail">Butik og supermarked</option><option value="salon">Frisør og salon</option></optgroup><optgroup label="Vagt og sikkerhed"><option value="security">Vagt og sikkerhed</option></optgroup><optgroup label="Jobsøgning og arbejdsliv"><option value="jobsearch">Jobsøgning</option><option value="worklife">Arbejdsliv og rettigheder</option></optgroup><optgroup label="Hverdag, penge og myndigheder"><option value="essentials">Hverdagens grundord</option><option value="shopping">Indkøb og forbrugerrettigheder</option><option value="money">Penge, bank og svindel</option><option value="authorities">Bolig og myndigheder</option><option value="school">Sprogskole og uddannelse</option></optgroup><optgroup label="Transport og kørekort"><option value="getaround">Transport som borger</option><option value="driving">Køreprøve</option><option value="carowner">Bil som ejer</option></optgroup><optgroup label="Sundhed, familie og hjælp"><option value="health">Sundhed og lægen</option><option value="children">Børn, skole og daginstitution</option><option value="pregnancy">Graviditet, fødsel og spædbørn</option><option value="pets">Kæledyr</option><option value="wellbeing">Psykisk trivsel og ensomhed</option><option value="emergency">Nødsituationer og politi</option></optgroup><optgroup label="Fritid, fællesskab og kultur"><option value="community">Naboer, foreninger og fritid</option><option value="traditions">Danske traditioner og højtider</option></optgroup></select></label>
-        <div><label id="teacherTopicTitle">Emner</label>
+        <label class="teacher-starter"><input id="teacherStarter" type="checkbox"><span>Start med 20 ord og sætninger</span></label>
+        <div data-custom-lesson><label id="teacherTopicTitle">Emner</label>
           <details id="teacherTopicMenu" class="topic-picker"><summary id="topicChoice" aria-describedby="teacherTopicTitle">Alle emner</summary>
             <div class="topic-panel"><div class="topic-tools"><button type="button" class="secondary" id="teacherAll">Vælg alle</button>
             <button type="button" class="secondary" id="teacherNone">Fravælg alle</button></div>
             <fieldset class="topic-checks" aria-labelledby="teacherTopicTitle" id="teacherTopics"></fieldset>
             <button class="primary" type="button" id="teacherDone">Færdig</button></div></details>
           <p role="status" id="teacherHint" hidden>Vælg mindst ét emne.</p></div>
-        <label>Startniveau<select id="teacherLevel"><option value="0">Automatisk</option><option value="1">Det vigtigste</option><option value="2">Udvidet</option><option value="3">Alle ord og sætninger</option></select></label>
-        <label>Opgaver pr. runde<select id="teacherRound"><option value="0">Ubegrænset</option><option>10</option><option>20</option><option>50</option></select></label>
+        <label data-custom-lesson>Startniveau<select id="teacherLevel"><option value="0">Automatisk</option><option value="1">Det vigtigste</option><option value="2">Udvidet</option><option value="3">Alle ord og sætninger</option></select></label>
+        <label data-custom-lesson>Opgaver pr. runde<select id="teacherRound"><option value="0">Ubegrænset</option><option>10</option><option>20</option><option>50</option></select></label>
         <details class="lesson-examples"><summary>Prøv en færdig øvelse</summary><button type="button" data-preset="hotel" data-topic="guests">Tale med gæsterne</button><button type="button" data-preset="cleaning" data-topic="ask">Spørgsmål til kunden</button><button type="button" data-preset="worklife" data-topic="hours">Arbejdstid</button></details>
         <small>Linket indeholder kun øvelsens indstillinger. Kursisternes svar bliver på deres egne enheder.</small>
       </form>
@@ -76,7 +77,7 @@
       </section>
     </div>
     <nav class="guide-languages"><a href="/da/undervisere/" lang="da" hreflang="da" aria-current="page">Dansk</a> <a href="/en/teachers/" lang="en" hreflang="en">English</a> <a href="/ru/teachers/" lang="ru" hreflang="ru">Русский</a> <a href="/uk/teachers/" lang="uk" hreflang="uk">Українська</a> <a href="/pl/teachers/" lang="pl" hreflang="pl">Polski</a> <a href="/ro/teachers/" lang="ro" hreflang="ro">Română</a> <a href="/lt/teachers/" lang="lt" hreflang="lt">Lietuvių</a> <a href="/bg/teachers/" lang="bg" hreflang="bg">Български</a></nav>
-    <footer class="catalogue-footer"><a href="/da/privacy/">Privatliv og kontakt</a> · <a href="/vendor/QRCODE-LICENSE.txt">QR Code Generator · MIT</a></footer>
+    <footer class="catalogue-footer"><a href="/da/privacy/">Privatliv og kontakt</a> · <a href="/dictionary/attribution.html">Licenser</a></footer>
   </main>
 </body>
 </html>

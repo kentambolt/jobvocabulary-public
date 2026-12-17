@@ -30,12 +30,12 @@
   <meta name="twitter:image" content="https://jobvocabulary.com/images/site/study-corner.jpg">
   <meta name="twitter:image:alt" content="Учебный уголок с книгами, блокнотом и кофе">
   <link rel="icon" href="/favicon.svg?v=1608740f4c57" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=730f7480c731">
+  <link rel="stylesheet" href="/style.css?v=e6181b704a0d">
   <script src="/packs/index.js?v=63d0dba64dd5" defer></script>
   <script src="/lesson-copy.js?v=addbb04077dc" defer></script>
-  <script src="/lesson-plan.js?v=849dda368f65" defer></script>
+  <script src="/lesson-plan.js?v=c245a9ad6bc1" defer></script>
   <script src="/vendor/qrcode-2.0.4.js?v=79ec86f82856" defer></script>
-  <script src="/teacher.js?v=bea36c4af858" defer></script>
+  <script src="/teacher.js?v=43f2194ff3ca" defer></script>
 <!-- STATISTICS -->
 <script src="/measurement-policy.js?v=0cd95e4a01e6" defer></script>
 <script src="/aggregate-transport.js?v=19c2118e1641" defer></script>
@@ -52,15 +52,16 @@
       <form id="teacherForm" data-copied="Ссылка скопирована." data-manual="Выделите и скопируйте ссылку." data-all="Все темы" data-topics="Темы">
         <label>Изучаемый язык<select id="teacherTarget"><option value="da" lang="da">Dansk</option><option value="en" lang="en">English</option><option value="ru" lang="ru">Русский</option><option value="uk" lang="uk">Українська</option><option value="pl" lang="pl">Polski</option><option value="ro" lang="ro">Română</option><option value="lt" lang="lt">Lietuvių</option><option value="bg" lang="bg">Български</option></select></label>
         <label>Курс<select id="teacherCourse"><optgroup label="Отели, уборка и обслуживание зданий"><option value="hotel" selected>Отель и уборка номеров</option><option value="cleaning">Уборка</option><option value="laundry">Прачечная и обслуживание текстиля</option><option value="propertyservice">Обслуживание жилых домов</option></optgroup><optgroup label="Кухня и производство продуктов"><option value="restaurant">Ресторан и кухня</option><option value="bakery">Пекарня и кондитерское дело</option><option value="foodindustry">Пищевая промышленность и мясокомбинат</option><option value="fish">Рыба и рыбная промышленность</option></optgroup><optgroup label="Транспорт, склад и логистика"><option value="warehouse">Склад и производство</option><option value="transport">Водитель и курьер</option><option value="trucking">Грузовик и международные перевозки</option><option value="bus">Водитель автобуса</option><option value="airport">Аэропорт и наземное обслуживание</option><option value="harbour">Порт, судно, офшор и ветровые турбины</option><option value="removals">Переезд</option></optgroup><optgroup label="Строительство и автомастерская"><option value="construction">Стройка и ремесло</option><option value="trades">Строительные профессии подробно</option><option value="automotive">Автомастерская и работа механика</option></optgroup><optgroup label="Сельское хозяйство и озеленение"><option value="agriculture">Сельское хозяйство и пищевое производство</option><option value="gardening">Садоводство и уход за территорией</option></optgroup><optgroup label="Уход, медицина и работа с детьми"><option value="care">Уход за пожилыми</option><option value="hospital">Больница: обслуживающий персонал</option><option value="medicaldanish">Медицинский датский для медработников</option><option value="childcare">Помощник воспитателя</option></optgroup><optgroup label="Офис и IT"><option value="office">Офис и обслуживание клиентов</option><option value="itsupport">Техподдержка и служба помощи</option></optgroup><optgroup label="Магазины и салоны"><option value="retail">Магазин и супермаркет</option><option value="salon">Парикмахерская и салон</option></optgroup><optgroup label="Охрана и безопасность"><option value="security">Охрана и безопасность</option></optgroup><optgroup label="Поиск работы и трудовая жизнь"><option value="jobsearch">Поиск работы</option><option value="worklife">Работа и права</option></optgroup><optgroup label="Быт, деньги и государственные службы"><option value="essentials">Основы повседневного языка</option><option value="shopping">Покупки и права потребителя</option><option value="money">Деньги, банк и мошенничество</option><option value="authorities">Жильё и госорганы</option><option value="school">Языковая школа и образование</option></optgroup><optgroup label="Передвижение и водительские права"><option value="getaround">Транспорт в повседневной жизни</option><option value="driving">Экзамен по вождению</option><option value="carowner">Владелец автомобиля</option></optgroup><optgroup label="Здоровье, семья и помощь"><option value="health">Здоровье и врач</option><option value="children">Дети, школа и детский сад</option><option value="pregnancy">Беременность, роды и младенцы</option><option value="pets">Домашние животные</option><option value="wellbeing">Психическое благополучие и одиночество</option><option value="emergency">Экстренные ситуации и полиция</option></optgroup><optgroup label="Досуг, общение и культура"><option value="community">Соседи, клубы и досуг</option><option value="traditions">Датские традиции и праздники</option></optgroup></select></label>
-        <div><label id="teacherTopicTitle">Темы</label>
+        <label class="teacher-starter"><input id="teacherStarter" type="checkbox"><span>Начните с 20 слов и фраз</span></label>
+        <div data-custom-lesson><label id="teacherTopicTitle">Темы</label>
           <details id="teacherTopicMenu" class="topic-picker"><summary id="topicChoice" aria-describedby="teacherTopicTitle">Все темы</summary>
             <div class="topic-panel"><div class="topic-tools"><button type="button" class="secondary" id="teacherAll">Выбрать все</button>
             <button type="button" class="secondary" id="teacherNone">Снять выбор</button></div>
             <fieldset class="topic-checks" aria-labelledby="teacherTopicTitle" id="teacherTopics"></fieldset>
             <button class="primary" type="button" id="teacherDone">Готово</button></div></details>
           <p role="status" id="teacherHint" hidden>Выберите хотя бы одну тему.</p></div>
-        <label>Начальный уровень<select id="teacherLevel"><option value="0">Автоматически</option><option value="1">Самое важное</option><option value="2">Средний уровень</option><option value="3">Все слова и фразы</option></select></label>
-        <label>Заданий за раунд<select id="teacherRound"><option value="0">Без ограничений</option><option>10</option><option>20</option><option>50</option></select></label>
+        <label data-custom-lesson>Начальный уровень<select id="teacherLevel"><option value="0">Автоматически</option><option value="1">Самое важное</option><option value="2">Средний уровень</option><option value="3">Все слова и фразы</option></select></label>
+        <label data-custom-lesson>Заданий за раунд<select id="teacherRound"><option value="0">Без ограничений</option><option>10</option><option>20</option><option>50</option></select></label>
         <details class="lesson-examples"><summary>Попробуйте готовое задание</summary><button type="button" data-preset="hotel" data-topic="guests">Разговор с гостями</button><button type="button" data-preset="cleaning" data-topic="ask">Вопросы клиенту</button><button type="button" data-preset="worklife" data-topic="hours">Рабочее время</button></details>
         <small>Ссылка содержит только настройки задания. Ответы остаются на устройстве ученика.</small>
       </form>
@@ -76,7 +77,7 @@
       </section>
     </div>
     <nav class="guide-languages"><a href="/da/undervisere/" lang="da" hreflang="da">Dansk</a> <a href="/en/teachers/" lang="en" hreflang="en">English</a> <a href="/ru/teachers/" lang="ru" hreflang="ru" aria-current="page">Русский</a> <a href="/uk/teachers/" lang="uk" hreflang="uk">Українська</a> <a href="/pl/teachers/" lang="pl" hreflang="pl">Polski</a> <a href="/ro/teachers/" lang="ro" hreflang="ro">Română</a> <a href="/lt/teachers/" lang="lt" hreflang="lt">Lietuvių</a> <a href="/bg/teachers/" lang="bg" hreflang="bg">Български</a></nav>
-    <footer class="catalogue-footer"><a href="/ru/privacy/">Конфиденциальность и контакты</a> · <a href="/vendor/QRCODE-LICENSE.txt">QR Code Generator · MIT</a></footer>
+    <footer class="catalogue-footer"><a href="/ru/privacy/">Конфиденциальность и контакты</a> · <a href="/dictionary/attribution.html">Лицензии</a></footer>
   </main>
 </body>
 </html>

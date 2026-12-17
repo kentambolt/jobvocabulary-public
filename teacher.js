@@ -24,6 +24,9 @@
   function update() {
     generation++;
     const p=pack();
+    const starter=get('teacherStarter').checked;
+    for (const control of form.querySelectorAll('[data-custom-lesson]')) control.hidden=starter;
+    if(starter)get('teacherTopicMenu').open=false;
     const cats=[...form.querySelectorAll('[name=topic]:checked')].map(e=>e.value);
     const chosen=Number(get('teacherLevel').value);
     const min=LessonPlan.available(p,cats.length===p.categories.length?null:cats,1);
@@ -31,7 +34,7 @@
     for(const opt of get('teacherLevel').options)opt.disabled=+opt.value>0 && +opt.value<min;
     if(chosen && chosen<min)get('teacherLevel').value=String(min);
     const size=LessonPlan.size(get('teacherRound').value);
-    const url=LessonPlan.link(p,get('teacherTarget').value,cats,chosen?level:null,size);
+    const url=LessonPlan.link(p,get('teacherTarget').value,cats,chosen?level:null,size,starter);
     get('shareStatus').textContent='';
     get('teacherHint').hidden=!!url;
     get('teacherResult').hidden=!url;
@@ -42,6 +45,13 @@
     if (!url) {get('tryLesson').removeAttribute('href');get('downloadQR').removeAttribute('href');return;}
     get('tryLesson').href=url;
     get('lessonName').textContent=p.name[lang];
+    get('lessonScope').hidden=starter;
+    if (starter) {
+      get('lessonTopics').textContent=get('teacherStarter').labels[0].textContent;
+      get('lessonMeta').textContent=get('teacherTarget').selectedOptions[0].textContent;
+      draw(url);
+      return;
+    }
     get('lessonScope').textContent=LessonCopy.text(lang,'scope',{n:LessonPlan.count(p,cats,level),m:LessonPlan.count(p,cats,3)});
     get('lessonMeta').textContent=[get('teacherTarget').selectedOptions[0].textContent,get('teacherLevel').options[level].textContent,
       size ? LessonCopy.text(lang,'round')+' · '+size : LessonCopy.text(lang,'unlimited')].join(' · ');
@@ -67,6 +77,7 @@
   });
   form.onsubmit=e=>e.preventDefault();
   for(const preset of form.querySelectorAll('[data-preset]'))preset.onclick=()=>{
+    get('teacherStarter').checked=false;
     get('teacherCourse').value=preset.dataset.preset;
     renderTopics();
     for (const option of form.querySelectorAll('[name=topic]')) option.checked=option.value===preset.dataset.topic;
