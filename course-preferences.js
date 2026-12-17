@@ -13,6 +13,7 @@ var CoursePreferences = {
     const paths = typeof StarterPaths !== 'undefined' ? StarterPaths : require('./starter-paths');
     return { pack, target: settings.target, base: settings.base, dir: settings.dir, diff: settings.diff, cats,
       ...(paths.get(settings) ? { starterPath: settings.starterPath } : {}),
+      ...([0,10,20,50].includes(settings.roundSize) ? {roundSize:settings.roundSize} : {}),
       ...(Array.isArray(settings.modes) ? { modes: options.modes(settings) } : {}),
       ...(typeof settings.repeatLearned === 'boolean' ? { repeatLearned: settings.repeatLearned } : {}) };
   },

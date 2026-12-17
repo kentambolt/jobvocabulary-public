@@ -27,7 +27,7 @@
   <!-- /SOCIAL -->
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"JobVocabulary","url":"https://jobvocabulary.com/","applicationCategory":"EducationalApplication","operatingSystem":"Web","inLanguage":["da","en","ru","uk","pl","ro","lt","bg"],"isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"DKK"},"description":"Lær ord og sætninger til job, transport og hverdag. Vælg mellem 47 kurser og 8 sprog, og træn i dit eget tempo."}</script>
   <script id="websiteSchema" type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","@id":"https://jobvocabulary.com/#website","name":"JobVocabulary","alternateName":"Job Vocabulary","url":"https://jobvocabulary.com/","inLanguage":["da","en","ru","uk","pl","ro","lt","bg"]}</script>
-  <link rel="stylesheet" href="style.css?v=3f0ef2812e06">
+  <link rel="stylesheet" href="style.css?v=730f7480c731">
 <!-- STATISTICS -->
 <script src="/measurement-policy.js?v=0cd95e4a01e6" defer></script>
 <script src="/aggregate-transport.js?v=19c2118e1641" defer></script>
@@ -44,6 +44,7 @@
       <button class="icon-btn" id="menuBtn" aria-label="Menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     </nav>
   </header>
+  <div id="storageNotice" role="status" hidden></div>
 
   <!-- Statisk introduktion: synlig for søgemaskiner og for nye brugere. Oversættes af app.js. -->
   <section class="intro" id="intro">
@@ -71,6 +72,7 @@
       <button id="setupBtn" hidden>Indstillinger</button>
       <button id="returnCourseBtn" hidden>Tilbage til kurset</button>
       <a id="guidesLink" href="/da/guides/">Guides</a>
+      <a id="teacherLink" href="/da/undervisere/">Til undervisere</a>
       <a id="licensesLink" href="/dictionary/attribution.html">Licenser</a>
       <a id="privacyLink" href="/da/privacy/">Privatliv og kontakt</a>
     </nav>
@@ -82,22 +84,25 @@
   <script src="locales.js?v=738bae972d00" defer></script>
   <script src="core-translations.js?v=19da19951613" defer></script>
   <script src="words.js?v=8f3f76cab159" defer></script>
-  <script src="packs/index.js?v=433d6e9e47b8" defer></script>
+  <script src="packs/index.js?v=63d0dba64dd5" defer></script>
   <script src="catalog.js?v=6801c36da429" defer></script>
   <script src="lexicon-index.js?v=e82b6c7ab9f0" defer></script>
   <script src="word-entry.js?v=19af9afac183" defer></script>
   <script src="library.js?v=572ca295950f" defer></script>
   <script src="library-ui.js?v=6e128c2ed3ea" defer></script>
   <script src="images/words/manifest.js?v=65f76eac29c3" defer></script>
+  <script src="lesson-plan.js?v=849dda368f65" defer></script>
+  <script src="lesson-copy.js?v=addbb04077dc" defer></script>
+  <script src="lesson-ui.js?v=79eaa07aa312" defer></script>
   <script src="practice-options.js?v=b98787426259" defer></script>
   <script src="activation-meter.js?v=0dc63327cba3" defer></script>
   <script src="starter-paths.js?v=3c004c3d03bb" defer></script>
-  <script src="course-preferences.js?v=8186093f1dea" defer></script>
+  <script src="course-preferences.js?v=74d8fd8c52f1" defer></script>
   <script src="vendor/ts-fsrs-5.4.2.js?v=59b7444121d0" defer></script>
   <script src="memory-scheduler.js?v=4e50ebb8875e" defer></script>
   <script src="learning-flow.js?v=cbaf587ddcb1" defer></script>
   <script src="shared-word-groups.js?v=5cd7515f1ed5" defer></script>
   <script src="course-knowledge.js?v=cf91ac06ad50" defer></script>
-  <script src="app.js?v=e6bef338fe1c" defer></script>
+  <script src="app.js?v=8a9b9656b6c8" defer></script>
 </body>
 </html>

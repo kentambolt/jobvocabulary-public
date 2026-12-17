@@ -598,6 +598,8 @@ let timer = null;
 let placement = null;
 let pendingPlacement = false;
 let selectedCourseLink = false;
+let pendingLesson = null;
+let storageFailed = false;
 let lastFeedback = null;
 let levelNotice = null;
 // Three best-effort daily counters, independent of learning and visitor tracking.
@@ -614,12 +616,12 @@ function applyInterfaceLink() {
   query.delete('ui');
   const remaining = query.toString();
   history.replaceState(null, '', location.pathname + (remaining ? '?' + remaining : '') + location.hash);
+  return true;
 }
-applyInterfaceLink();
 
 // Direct course links teach Danish with the explicitly selected helper language.
 // A complete pair starts immediately; an unspecified helper still opens setup.
-function applyCourseLink() {
+function applyCourseLink(fromPublicPage = false) {
   if (!location.hash.startsWith('#start=')) return;
   const parameters = new URLSearchParams(location.hash.slice(1));
   const pack = parameters.get('start'), requestedBase = parameters.get('base'), requestedTarget=parameters.get('target');
@@ -628,8 +630,14 @@ function applyCourseLink() {
   const starterPath = StarterPaths.get({pack,starterPath:parameters.get('path')})?.id;
   const base = Object.hasOwn(LANGS,requestedBase) ? requestedBase : null;
   if (![TOP, PICS].includes(pack) && !PACK_LIST.some((p) => p.id === pack)) return;
-  const availableTopics = PACK_LIST.find(p=>p.id===pack)?.categories.map(category=>category.key) || [];
-  const topics = [...new Set((parameters.get('topics') || '').split(',').filter(topic=>availableTopics.includes(topic)))];
+  const course = packOf({pack});
+  const topics = LessonPlan.topics(course,parameters.get('topics'));
+  const shared = !!course && parameters.get('lesson') === '1';
+  const level = Number(parameters.get('level'));
+  pendingLesson = { pack, topics, shared, starterPath,
+    level: shared && [1,2,3].includes(level) ? level : null,
+    roundSize: shared ? LessonPlan.size(parameters.get('round')) : null,
+    full: fromPublicPage && !parameters.has('target') && !topics && !!course && !starterPath };
   selectedCourseLink = true;
   activation.reset();
   CoursePreferences.remember(state);
@@ -639,22 +647,34 @@ function applyCourseLink() {
   lastFeedback = null;
   const s = state.settings;
   const compatibleBase=value=>Object.hasOwn(LANGS,value)&&(value!==target||[TOP,PICS].includes(pack));
-  const preferred=compatibleBase(base)?base:base===target?null:compatibleBase(s?.base)?s.base:null;
+  const preferred=shared ? null : compatibleBase(base)?base:base===target?null:compatibleBase(s?.base)?s.base:null;
   if (preferred) {
     history.replaceState(null, '', location.pathname + location.search);
     state.settings = CoursePreferences.resolve(state, { pack, target, base: preferred, starterPath });
-    if (topics.length) state.settings.cats = topics;
+    applyPendingLesson(state.settings);
+    pendingLesson = null;
+    selectedCourseLink = false;
     // A course page's start button already expresses the intent to practise.
     for (const dir of PracticeOptions.modes(state.settings)) ctx({ ...state.settings, dir }).prog.offered = true;
     saveState();
     view = 'play';
   } else {
-    draft = { target, base: null, pack, dir: 'rec', diff: 1, cats: topics.length ? topics : null, ...(starterPath ? {starterPath} : {}) };
+    draft = { target, base: null, pack, dir: 'rec', diff: 1, cats: topics, ...(starterPath ? {starterPath} : {}) };
     saveState();
     view = 'setup';
   }
 }
-applyCourseLink();
+function applyPendingLesson(settings) {
+  const link = pendingLesson;
+  if (!link || link.pack !== settings.pack) return;
+  if (link.topics || link.shared || link.full) settings.cats = link.topics;
+  if (link.shared) {
+    settings.diff = link.level || 1;
+    settings.roundSize = link.roundSize;
+  }
+  settings.diff = LessonPlan.available(packOf(settings), settings.cats, settings.diff);
+}
+applyCourseLink(applyInterfaceLink());
 window.addEventListener('hashchange', () => {
   if (/^#start=/.test(location.hash)) { closeDialogs(); applyCourseLink(); render(); }
 });
@@ -676,6 +696,7 @@ function closeDialogs() {
 }
 function go(v, { keepDraft = false } = {}) {
   closeDialogs();
+  if (v !== 'setup' || !keepDraft) { pendingLesson = null; selectedCourseLink = false; }
   if (v !== 'play' && v !== 'place') pendingPlacement = false;
   if (v === 'play' && placement && current?.kind === 'place') v = 'place';
   if (v !== 'play') { lastFeedback = null; levelNotice = null; }
@@ -691,6 +712,7 @@ window.addEventListener('popstate', () => {
   if (/^#start=/.test(location.hash)) { applyCourseLink(); render(); return; }
   view = viewFromHash();
   if (view === 'play' && placement && current?.kind === 'place') view = 'place';
+  pendingLesson = null; selectedCourseLink = false;
   if (view === 'setup') draft = null;
   render();
 });
@@ -707,11 +729,19 @@ function loadState() {
 }
 function saveState() {
   CoursePreferences.remember(state);
-  try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (error) {
+  try { localStorage.setItem(STORE, JSON.stringify(state)); storageFailed=false; } catch (error) {
+    storageFailed=true;
     if (['QuotaExceededError', 'NS_ERROR_DOM_QUOTA_REACHED'].includes(error?.name) || [22, 1014].includes(error?.code)) {
       // Keep counters and FSRS state; only trim optional diagnostic history.
       for (const progress of Object.values(state.progress)) for (const card of Object.values(progress.cards || {})) if (Array.isArray(card.memory?.log)) card.memory.log = card.memory.log.slice(-2);
-      try { localStorage.setItem(STORE, JSON.stringify(state)); } catch { /* storage unavailable */ }
+      try { localStorage.setItem(STORE, JSON.stringify(state)); storageFailed=false; } catch { /* keep this session usable */ }
+    }
+  }
+  if (typeof document !== 'undefined') {
+    const notice = document.getElementById('storageNotice');
+    if (notice) {
+      notice.hidden = !storageFailed;
+      if (storageFailed) notice.textContent = LessonCopy.text(uiLang(),'notSaved');
     }
   }
 }
@@ -745,6 +775,7 @@ function t(key, vars) {
   const v = UI[uiLang()][key];
   return vars && typeof v === 'string' ? fill(v, vars) : v;
 }
+function lessonText(key,vars) { return LessonCopy.text(uiLang(),key,vars); }
 function exerciseLanguage(language) {
   const label=UI[uiLang()].lang[language] || '';
   return uiLang()==='en' ? label : label.toLowerCase();
@@ -1099,6 +1130,8 @@ function render() {
   $('privacyLink').href = `/${ul}/privacy/`;
   $('privacyLink').textContent = {da:'Privatliv og kontakt',en:'Privacy and contact',ru:'Конфиденциальность и контакты',uk:'Конфіденційність і контакти',pl:'Prywatność i kontakt',ro:'Confidențialitate și contact',lt:'Privatumas ir kontaktai',bg:'Поверителност и контакт'}[ul];
   const guidesLink = $('guidesLink');
+  $('teacherLink').href = LessonCopy.teacherUrl(ul);
+  $('teacherLink').textContent = lessonText('teacher');
   guidesLink.href = `/${ul}/guides/`;
   guidesLink.textContent = {da:'Guides',en:'Guides',ru:'Руководства',uk:'Посібники',pl:'Poradniki',ro:'Ghiduri',lt:'Mokymosi gidai',bg:'Ръководства'}[ul];
   $('modeBtn').textContent = t('taskOptions');
@@ -1122,14 +1155,26 @@ function render() {
   renderIntro(ul);
   if (view === 'home') { renderHomeStart(); return; }
   if (view === 'library') { renderLibrary(); return; }
-  if (inGame && (isList(state.settings || {}) || wordLibrary.data.favorites.length) && !dictionaryData) {
+  if (inGame && isList(state.settings || {}) && !dictionaryData) {
     awaitPracticeContent(loadDictionary);
     return;
+  }
+  if (inGame && !dictionaryData && !dictionaryPromise &&
+      (wordLibrary.data.favorites.length || wordLibrary.data.lists.length)) {
+    // Saving a favourite must never turn the dictionary into a prerequisite for a course.
+    loadDictionary().then(() => {
+      const button = $('favoriteWordBtn');
+      if (button?.dataset.favoriteSource) updateFavoriteButton(button, button.dataset.favoriteSource);
+    }).catch(() => {}); // The save dialog offers a retry if needed.
   }
   // Branchepakken hentes først, når den skal bruges.
   if (inGame && isPack(state.settings) && !PACK_ITEMS[state.settings.pack]) {
     awaitPracticeContent(()=>loadPack(state.settings.pack));
     return;
+  }
+  if (inGame && isPack(state.settings) && state.settings.cats?.length) {
+    const s = state.settings;
+    s.diff = LessonPlan.available(packOf(s),s.cats,s.diff);
   }
   if (inGame) updateScore();
   if (view === 'setup') renderSetup();
@@ -1207,7 +1252,9 @@ function openTrainingOptions(settings, apply, options = {}) {
     choices = PracticeOptions.toggle(choices, button.dataset.mode);
     dialog.querySelectorAll('[data-mode]').forEach((item) => item.setAttribute('aria-pressed', String(choices.modes.includes(item.dataset.mode))));
   });
+  $('trainingForm').querySelector?.('.actions')?.insertAdjacentHTML('beforebegin',roundPicker(choices,'dialog-roundSize'));
   $('cancelTraining').onclick = () => dialog.close();
+  if ($('dialog-roundSize')) $('dialog-roundSize').onchange = e=>{choices.roundSize = LessonPlan.size(e.target.value);};
   $('trainingForm').onsubmit = (event) => { event.preventDefault(); choices.repeatLearned = $('dialog-repeatLearned').checked; dialog.close(); apply(PracticeOptions.apply(choices)); };
   dialog.showModal();
 }
@@ -1234,24 +1281,25 @@ function combinedCards(settings, pool) {
 function practiceProgress(settings,pool) {
   const modes=PracticeOptions.modes(settings);
   const progress=modes.map(dir=>progressFor({...settings,dir},pool));
-  let learnedWords=0,completedModes=0;
+  let learnedWords=0,completedModes=0,practised=0;
   for(const word of pool){
     const completed=progress.filter(prog=>prog.cards[word.id]&&isLearned(prog.cards[word.id])).length;
     completedModes+=completed;
+    if(completed)practised++;
     if(completed===modes.length)learnedWords++;
   }
   const totalModes=pool.length*modes.length;
-  return {learnedWords,completedModes,totalModes,percent:totalModes?100*completedModes/totalModes:0,mixed:modes.length>1};
+  return {learnedWords,completedModes,practised,totalModes,percent:totalModes?100*completedModes/totalModes:0,mixed:modes.length>1};
 }
 function renderPracticeComplete(c) {
-  $('app').innerHTML = `<section class="practice-complete"><h1>${esc(t('completeTitle'))}</h1><p>${esc(t('completeHint'))}</p><div class="row actions"><a class="primary cta" href="/${uiLang()}/">${esc(COURSE_CATALOG.labels[uiLang()].catalog)}</a><button class="secondary" id="enableReview">${esc(t('enableReview'))}</button>${isList(c.s) && lastCourseSettings() ? `<button class="secondary" id="completeReturn">${esc(lt('backToCourse'))}</button>` : ''}</div></section>`;
+  $('app').innerHTML = `<section class="practice-complete lesson-end">${lessonFinishHTML(c,false)}<div class="row actions"><a class="primary cta" href="/${uiLang()}/">${esc(COURSE_CATALOG.labels[uiLang()].catalog)}</a><button class="secondary" id="enableReview">${esc(t('enableReview'))}</button>${isList(c.s) && lastCourseSettings() ? `<button class="secondary" id="completeReturn">${esc(lt('backToCourse'))}</button>` : ''}</div></section>`;
   $('enableReview').onclick = () => { state.settings.repeatLearned = true; saveState(); current = null; renderPlay(); };
   if ($('completeReturn')) $('completeReturn').onclick = returnToCourse;
   offerFullCourse(c);
 }
 function renderPracticeWait(c, at) {
   const date = new Date(at).toLocaleString(uiLang(), { dateStyle: 'medium', timeStyle: 'short' });
-  $('app').innerHTML = `<section class="practice-complete"><h1>${esc(t('readyTitle'))}</h1><p>${esc(t('readyHint'))}</p><p role="status">${esc(t('nextReview'))}: ${esc(date)}</p><div class="row actions"><a class="primary cta" href="/${uiLang()}/">${esc(COURSE_CATALOG.labels[uiLang()].catalog)}</a><button class="secondary" id="checkPractice">${esc(t('checkAgain'))}</button>${isList(c.s) && lastCourseSettings() ? `<button class="secondary" id="waitReturn">${esc(lt('backToCourse'))}</button>` : ''}</div></section>`;
+  $('app').innerHTML = `<section class="practice-complete lesson-end">${lessonFinishHTML(c,true)}<p role="status">${esc(t('nextReview'))}: ${esc(date)}</p><div class="row actions"><a class="primary cta" href="/${uiLang()}/">${esc(COURSE_CATALOG.labels[uiLang()].catalog)}</a><button class="secondary" id="checkPractice">${esc(t('checkAgain'))}</button>${isList(c.s) && lastCourseSettings() ? `<button class="secondary" id="waitReturn">${esc(lt('backToCourse'))}</button>` : ''}</div></section>`;
   $('checkPractice').onclick = () => { current = null; renderPlay(); };
   if ($('waitReturn')) $('waitReturn').onclick = returnToCourse;
   offerFullCourse(c);
@@ -1264,6 +1312,7 @@ function continueFullCourse() {
   const {pack,target,base} = state.settings;
   CoursePreferences.remember(state);
   state.settings = CoursePreferences.resolve(state,{pack,target,base});
+  delete state.lessonRound;
   for (const dir of PracticeOptions.modes(state.settings)) ctx({...state.settings,dir}).prog.offered = true;
   current = null; lastFeedback = null; saveState(); render();
 }
@@ -1281,10 +1330,11 @@ function languageName(lang, name) {
 function renderHomeStart() {
   const L = UI[uiLang()].lang;
   const shortQuestion = { da:'Vælg sprog',en:'Choose a language',ru:'Выберите язык',uk:'Виберіть мову',pl:'Wybierz język',ro:'Alege o limbă',lt:'Pasirink kalbą',bg:'Избери език' }[uiLang()];
-  $('app').innerHTML = `<section class="setup"><p class="setup-kicker">${esc(t('setupTitle'))}</p><div class="step"><h2><span class="home-language-full">${esc(t('learnQ'))}</span><span class="home-language-short">${esc(shortQuestion)}</span></h2><div class="choices">${Object.keys(ORDER).map((lang) => `<button class="choice" data-target="${lang}"><b>${esc(LANGS[lang].name || L[lang])}</b></button>`).join('')}</div></div></section>`;
+  $('app').innerHTML = `<section class="setup">${resumeHTML()}<div class="step"><h2><span class="home-language-full">${esc(t('learnQ'))}</span><span class="home-language-short">${esc(shortQuestion)}</span></h2><div class="choices language-choices">${Object.keys(ORDER).map((lang) => `<button class="choice" data-target="${lang}"><b>${languageName(lang,LANGS[lang].name || L[lang])}</b></button>`).join('')}</div></div></section>`;
+  bindResume();
   $('app').querySelectorAll('[data-target]').forEach((button) => button.onclick = () => {
     selectedCourseLink = false;
-    draft = { target: button.dataset.target, base: null, pack: TOP, dir: 'rec', diff: 1, cats: null };
+    draft = { target: button.dataset.target, base: null, pack: TOP, dir: 'rec', diff: 1, cats: null, browseCourses:true };
     go('setup', { keepDraft: true });
   });
 }
@@ -1299,7 +1349,9 @@ function renderSetup() {
     `<button class="choice" ${attrs} aria-pressed="${pressed}"><b>${title}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
 
   const welcome = !state.settings && !selectedCourseLink && !d.target;
-  let html = `<section class="setup">${welcome ? `<p class="setup-kicker">${esc(t('setupTitle'))}</p>` : `<div class="setup-heading"><h1>${esc(t(state.settings ? 'settings' : 'setupTitle'))}</h1>${state.settings ? `<button class="setup-cancel" id="cancelBtn">${esc(t('cancel'))}</button>` : ''}</div>`}`;
+  const browsing = d.browseCourses && d.base && d.target !== d.base;
+  const heading = pendingLesson?.shared ? lessonText('selection') : browsing ? COURSE_CATALOG.labels[ul].catalog : t(state.settings && !d.browseCourses ? 'settings' : 'setupTitle');
+  let html = `<section class="setup">${welcome ? `<p class="setup-kicker">${esc(t('setupTitle'))}</p>` : `<div class="setup-heading"><h1>${esc(heading)}</h1>${state.settings ? `<button class="setup-cancel" id="cancelBtn">${esc(t('cancel'))}</button>` : ''}</div>`}`;
   if (d.target) html += `<details class="setup-selection"><summary><span>${esc(t('learnQ'))}</span><b>${esc(LANGS[d.target].name)}</b></summary>`;
   html += `<div class="step"><h2>${esc(t('learnQ'))}</h2><div class="choices language-choices">`;
   for (const l of targets) html += choice(`data-target="${l}"`, d.target === l, languageName(l, LANGS[l].name));
@@ -1310,9 +1362,8 @@ function renderSetup() {
     if (d.base) html += `<details class="setup-selection"><summary><span>${esc(t('baseQ'))}</span><b>${esc(L[d.base])}</b></summary>`;
     html += `<div class="step"><h2>${esc(t('baseQ'))}</h2><div class="choices language-choices">`;
     const nPics = buildPool({ ...d, base: d.target, pack: TOP, diff: 3 }).length;
-    if (nPics >= 8) html += choice(`data-base="${d.target}"`, d.base === d.target, languageName(d.target, L[d.target]));
-    else html += `<button class="choice" disabled aria-pressed="false"><b>${languageName(d.target, L[d.target])}</b></button>`;
-    for (const l of Object.keys(LANGS).filter((l) => l !== d.target)) html += choice(`data-base="${l}"`, d.base === l, languageName(l, L[l]));
+    if (!isPack(d) && !isList(d) && nPics >= 8) html += choice(`data-base="${d.target}"`, d.base === d.target, languageName(d.target, LANGS[d.target].name));
+    for (const l of Object.keys(LANGS).filter((l) => l !== d.target)) html += choice(`data-base="${l}"`, d.base === l, languageName(l, LANGS[l].name));
     html += `</div></div>`;
     if (d.base) html += '</details>';
   }
@@ -1324,10 +1375,18 @@ function renderSetup() {
     const nPicWords = buildPool({ ...d, base: d.target, pack: TOP, diff: 3 }).length;
     if (d.pack === PICS && nPicWords < 8) d.pack = TOP;
     const pics = isPics(d);
-    if (!native) {
+    const focused = pendingLesson && (pendingLesson.shared || pendingLesson.topics) && isPack(d);
+    if (focused) {
+      const course = packOf(d);
+      const names = course.categories.filter(x=>d.cats?.includes(x.key)).map(x=>x.name[ul]);
+      html += `<section class="lesson-focus"><small>${esc(names.length?course.name[ul]:lessonText('selection'))}</small>
+        <h2>${esc(names.join(' · ') || course.name[ul])}</h2><p>${esc(lessonText('scope',{n:countPool(d),m:countPool({...d,diff:3})}))}</p>
+        <button id="changeLesson" class="text-button">${esc(lessonText('change'))}</button></section>`;
+    }
+    if (!native && !focused) {
       const selectedPack = PACK_LIST.find((p) => p.id === d.pack);
       const selectedName = isList(d) ? libraryTitle(d.pack.slice(5)) : selectedPack ? selectedPack.name[ul] : d.pack === PICS ? t('picsB') : t('topB');
-      html += `<div class="step course-picker"><h2><label for="courseSelect">${esc(t('whatQ'))}</label></h2><div class="course-select-wrap"><select id="courseSelect">`;
+      html += `<div class="step course-picker"><h2${browsing?' class="sr-only"':''}><label for="courseSelect">${esc(t('whatQ'))}</label></h2><div class="course-select-wrap"><select id="courseSelect">`;
       if (isList(d)) html += `<option value="${esc(d.pack)}" selected>${esc(selectedName)}</option>`;
       const courseOption = (id, name) => `<option value="${id}"${(d.starterPath || d.pack) === id ? ' selected' : ''}>${esc(name)}</option>`;
       html += `<optgroup label="${esc(StarterPaths.copy[ul][0])}">`;
@@ -1350,8 +1409,9 @@ function renderSetup() {
       }
       html += '</select></div></div>';
     }
+    if (browsing) html += '<div hidden>';
     const pack = isPack(d) ? packOf(d) : null;
-    if (pack && !StarterPaths.get(d)) {
+    if (pack && !StarterPaths.get(d) && !focused) {
       const home = COURSE_CATALOG.home[ul];
       const selected = pack.categories.filter((cat) => !d.cats || d.cats.includes(cat.key)).length;
       const summary = selected === pack.categories.length ? `${home.allTopics} · ${selected}` : selected ? fill(home.selectedTopics, { n: selected, total: pack.categories.length }) : home.pickTopics;
@@ -1375,22 +1435,31 @@ function renderSetup() {
     html += `</div></div>`;
     html += '</details>';
 
+    html += roundPicker(d,'setup-roundSize');
+    if (d.cats && !d.cats.length) html += `<p role="status">${esc(lessonText('topicHint'))}</p>`;
     const progress = state.progress[progKey(d)];
-    const canTest = !native && PracticeOptions.modes(d).length === 1 && countPool(d) >= 30 && !Object.keys(progress?.cards || {}).length;
+    const canTest = !focused && !native && PracticeOptions.modes(d).length === 1 && countPool(d) >= 30 && !Object.keys(progress?.cards || {}).length;
     html += `<div class="row actions setup-actions">
-      <button class="primary" id="startBtn" ${countPool(d) ? '' : 'disabled'}>${esc(t(state.settings ? 'save' : canTest ? 'placeSkip' : 'start'))}</button>
+      <button class="primary" id="startBtn" ${countPool(d) ? '' : 'disabled'}>${esc(t(state.settings && !focused ? 'save' : canTest ? 'placeSkip' : 'start'))}</button>
       ${canTest ? `<button class="secondary" id="setupTestBtn">${esc(t('placeStart'))}</button>` : ''}
     </div>`;
+    if (browsing) html += '</div>';
   }
   html += `</section>`;
   $('app').innerHTML = html;
 
+  enhanceCoursePicker(browsing);
+  if ($('changeLesson')) $('changeLesson').onclick=()=>{pendingLesson=null;renderSetup();if ($('topicPicker')) $('topicPicker').open=true;};
+  if ($('setup-roundSize')) $('setup-roundSize').onchange=e=>{d.roundSize=LessonPlan.size(e.target.value);};
   const on = (sel, fn) => $('app').querySelectorAll(sel).forEach((b) => (b.onclick = () => {
     fn(b); render();
     if (sel === '[data-mode]' || sel === '[data-diff]') $('setupOptions').open = true;
     if (sel === '[data-base]' || sel === '[data-pack]') window.scrollTo(0, 0);
   }));
-  on('[data-target]', (b) => { if (d.target !== b.dataset.target) { d.target = b.dataset.target; d.base = null; } });
+  on('[data-target]', (b) => {
+    if (!selectedCourseLink && !state.settings) d.browseCourses=true;
+    if (d.target !== b.dataset.target) { d.target = b.dataset.target; d.base = null; }
+  });
   // Each course/language pair restores its own choices; a new scope starts gently.
   on('[data-base]', (b) => {
     if (d.base === b.dataset.base) return;
@@ -1398,20 +1467,24 @@ function renderSetup() {
     if (d.base === d.target) d.pack = TOP;
     const saved = CoursePreferences.resolve(state, d);
     if (saved) Object.assign(d, saved, { modes: PracticeOptions.modes(saved), repeatLearned: saved.repeatLearned !== false });
+    applyPendingLesson(d);
   });
   if ($('courseSelect')) $('courseSelect').onchange = () => {
     const value = $('courseSelect').value;
     const pack = value.replace(/-first-steps$/, '');
     const starterPath = StarterPaths.get({pack,starterPath:value})?.id;
-    if (d.pack === pack && d.starterPath === starterPath) return;
+    if (!browsing && d.pack === pack && d.starterPath === starterPath) return;
     const saved = CoursePreferences.resolve(state, { ...d, pack, starterPath });
     delete d.starterPath;
+    delete d.roundSize;
+    delete d.browseCourses;
+    pendingLesson=null;
     if (saved) Object.assign(d, saved, { modes: PracticeOptions.modes(saved), repeatLearned: saved.repeatLearned !== false });
     render(); window.scrollTo(0, 0); $('courseSelect').focus({ preventScroll: true });
   };
   on('[data-mode]', (b) => Object.assign(d, PracticeOptions.toggle(d, b.dataset.mode)));
   if ($('setup-repeatLearned')) $('setup-repeatLearned').onchange = () => { d.repeatLearned = $('setup-repeatLearned').checked; };
-  on('[data-diff]', (b) => { d.diff = Number(b.dataset.diff); });
+  on('[data-diff]', (b) => { d.diff = LessonPlan.available(packOf(d),d.cats,Number(b.dataset.diff)); });
   const refreshTopics = (change, focusId) => {
     const scroll = $('topicPanel').scrollTop;
     change(); render();
@@ -1423,6 +1496,7 @@ function renderSetup() {
     const cur = new Set(d.cats || all);
     if (cur.has(b.dataset.cat)) cur.delete(b.dataset.cat); else cur.add(b.dataset.cat);
     d.cats = cur.size === all.length ? null : all.filter((k) => cur.has(k));
+    if (d.cats && !countPool(d)) d.diff=LessonPlan.available(packOf(d),d.cats,d.diff);
   }, b.id));
   if ($('selectAllTopics')) $('selectAllTopics').onclick = () => refreshTopics(() => { d.cats = null; }, 'selectAllTopics');
   if ($('clearTopics')) $('clearTopics').onclick = () => refreshTopics(() => { d.cats = []; }, 'clearTopics');
@@ -1431,6 +1505,9 @@ function renderSetup() {
   if (cancel) cancel.onclick = () => { draft = null; go('play'); };
   const startPractice = ({ test = false } = {}) => {
     activation.reset();
+    if (pendingLesson?.shared) delete state.lessonRound;
+    delete d.browseCourses;
+    d.diff=LessonPlan.available(packOf(d),d.cats,d.diff);
     state.settings = PracticeOptions.apply(d);
     state.uiLang = d.base;
     saveState();
@@ -1455,6 +1532,10 @@ function renderPlay() {
   state.settings.dir = modes[start % modes.length];
   let c = ctx();
   if (pendingPlacement) { pendingPlacement = false; startPlacement(); return; }
+  const round = roundFor(c.s);
+  if (round && round.answered === round.limit) {
+    renderRoundEnd(c,round); return;
+  }
   if (!isList(c.s)) {
     const from = c.s.diff;
     let next;
@@ -1489,6 +1570,7 @@ function renderPlay() {
 }
 
 function presentTask(c, next, feminine = chooseExerciseForm(c,next.concept)) {
+    if (window.scrollY > 0) window.scrollTo(0,0);
     current = { ...next, answered: null, feminine };
     if (next.kind === 'quiz' || next.kind === 'new') current.options = makeOptions(c, next.concept, next.qdir);
     if (next.kind === 'build') {
@@ -1546,11 +1628,16 @@ function metaHTML(c, x) {
   void x;
   const course = StarterPaths.title(c.s, isList(c.s) ? libraryTitle(c.s.pack.slice(5)) : isPack(c.s) ? packOf(c.s).name[uiLang()] : t(isPics(c.s) ? 'picsB' : 'topB'), uiLang());
   const difficulty = isList(c.s) ? '' : t(isPack(c.s) ? 'packDiff' : 'diff')[c.s.diff];
-  const label=t('progress', { n: score, m: c.pool.length });
-  const hint=progress.mixed?t('progressMixedHint'):'';
+  const round=roundFor(c.s);
+  const mastery=t('progress', { n: score, m: c.pool.length });
+  const label=round ? lessonText('summary')+' '+round.answered+'/'+round.limit :
+    progress.mixed ? lessonText('practised',{n:progress.practised,m:c.pool.length}) : mastery;
+  const hint=progress.mixed?mastery+'. '+t('progressMixedHint'):round?mastery:'';
+  const percent=round ? 100*round.answered/round.limit :
+    progress.mixed && c.pool.length ? 100*progress.practised/c.pool.length : progress.percent;
   return `<div class="meta course-meta"><span class="course-name" title="${esc(course)}">${esc(course)}</span><span class="course-difficulty">${esc(difficulty)}</span><span class="course-progress"${hint?` title="${esc(hint)}"`:''}>${esc(label)}</span>
     </div>
-    <div class="progress" role="progressbar" aria-label="${esc(t('progressLabel'))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${+progress.percent.toFixed(1)}" aria-valuetext="${esc(label+(hint?' '+hint:''))}"><div style="width:${progress.percent}%"></div></div>`;
+    <div class="progress" role="progressbar" aria-label="${esc(t('progressLabel'))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${+percent.toFixed(1)}" aria-valuetext="${esc(label+(hint?' '+hint:''))}"><div style="width:${percent}%"></div></div>`;
 }
 
 // Fit text inside fixed exercise slots without moving the following controls.
@@ -1825,6 +1912,7 @@ function finishTask(c, x, before) {
   c.prog.task += 1;
   completeModeTurn(c.s);
   const correct = current.answered === x.id || current.answered === 'ok';
+  LessonPlan.record(state,c.s,PracticeOptions.modes(c.s),correct);
   const now = Date.now();
   MemoryScheduler.review(c.prog.cards[x.id], correct, now, { word: x, learned: isLearned(c.prog.cards[x.id]), evidence: current.kind === 'write' ? 2 : current.kind === 'build' ? 3 : 1, rng: Math.random });
   if(typeof CourseKnowledge!=='undefined')CourseKnowledge.mark(c.prog.cards[x.id],x.id);
@@ -1973,6 +2061,7 @@ function renderPlace() {
   const P = placement;
   if (!P || P.key !== c.key) { view = 'play'; render(); return; }
   if (!current) {
+    if (window.scrollY > 0) window.scrollTo(0,0);
     const x = P.queue.shift();
     // Niveautesten er altid valgmuligheder: "forstå"-retningen, undtagen når man øver at sige/skrive selv.
     const qdir = c.s.dir === 'prod' || c.s.dir === 'write' ? 'prod' : 'rec';
@@ -2090,8 +2179,9 @@ function renderStats() {
   const cols = t('cols').filter((_,index)=>showFrequency||index!==2);
   let html = `<section class="stats"><div class="row" style="justify-content:space-between">
       <h1>${esc(t('stats'))}</h1><button class="secondary" id="backBtn">${esc(t('back'))}</button></div>
-    <p class="course-note">${esc(dirName(c.s.dir, c.pics))}</p><div class="explain"><b>${esc(t('howTitle'))}</b><p>${esc(t('explainSimple'))}</p>
-      <details><summary>${esc(t('formula'))}</summary><p>${esc(t('explain'))}</p></details></div>`;
+    <p class="course-note">${esc(courseLabel(c.s))}</p>${skillSummary(c)}<details class="explain"><summary>${esc(t('howTitle'))}</summary><p>${esc(t('explainSimple'))}</p>
+      <details><summary>${esc(t('formula'))}</summary><p>${esc(t('explain'))}</p></details></details>
+      <h2>${esc(lessonText('details'))}</h2><p class="course-note">${esc(dirName(c.s.dir,c.pics))}</p>`;
 
   if (!ids.length) {
     html += `<p class="task-q">${esc(t('noStats'))}</p>`;
@@ -2120,6 +2210,14 @@ function renderStats() {
       </tr>`;
     }
     html += `</tbody></table></div>`;
+    html += '<div class="mobile-stats">' + ids.map(id=>{
+      const x=ITEM[id],card=c.prog.cards[id],memory=MemoryScheduler.ensure(card,now);
+      const interval=fmtDuration(Math.max(0, MemoryScheduler.dueAt(card,isLearned(card),now)-(memory.last??card.time))/60000);
+      const info=card.verify?t('checkS'):isLearned(card)?t('learnedS'):card.wrong&&!card.ok?t('wrongS'):t('notYet');
+      return `<details><summary><span lang="${c.s.target}">${esc(lexicalForm(x,c.s.target))}</span><small>${esc(info)}</small></summary>
+       <div lang="${c.s.base}">${c.pics?picHTML(x,'pic-sm'):esc(lexicalForm(x,c.s.base))}</div>
+       <p>${esc(t('cols')[4])} ${card.lvl} · ${esc(t('cols')[5])} ${esc(interval)}</p></details>`;
+    }).join('')+'</div>';
   }
   html += `<p class="row" style="margin-top:20px">
     ${c.native ? '' : `<button class="secondary" id="placeAgainBtn">${esc(t('placeAgain'))}</button>`}
@@ -2132,6 +2230,7 @@ function renderStats() {
   $('resetBtn').onclick = () => {
     if (!confirm(t('resetQ'))) return;
     state.progress[c.key]={task:0,cards:{},lastId:null,knowledgeResetAt:Date.now()};
+    delete state.lessonRound;
     saveState();
     current = null;
     go('play');
